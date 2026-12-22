@@ -1,0 +1,8 @@
+name = "mazingvpn-mirror"
+main = "worker.js"
+compatibility_date = "2026-12-22"
+
+# Configure UPSTREAM_BASE_URL as a Worker variable in Cloudflare:
+# Settings -> Variables and Secrets -> Add variable.
+# Value must be the base URL of the current MazingVPN server,
+# without /sub/<token>, for example https://your-app.example.com
