@@ -182,8 +182,12 @@ function subscriptionLandingPage(subscriptionUrl) {
 
 async function proxySubscription(request, mirrorUrl, upstreamBase) {
   const incomingUrl = new URL(request.url);
+  const isConnectRoute = incomingUrl.pathname.startsWith("/connect/");
+  const upstreamPath = isConnectRoute
+    ? incomingUrl.pathname.replace(/^\/connect\//, "/sub/")
+    : incomingUrl.pathname;
   const upstreamUrl = new URL(
-    incomingUrl.pathname + incomingUrl.search,
+    upstreamPath + incomingUrl.search,
     upstreamBase
   );
 
@@ -191,7 +195,10 @@ async function proxySubscription(request, mirrorUrl, upstreamBase) {
 
   // Browser navigation gets a landing page; subscription clients keep raw data.
   if (method === "GET" && isBrowserPageRequest(request, incomingUrl)) {
-    return new Response(subscriptionLandingPage(incomingUrl.toString()), {
+    const subscriptionUrl = new URL(incomingUrl.toString());
+    subscriptionUrl.pathname = upstreamPath;
+    subscriptionUrl.searchParams.delete("raw");
+    return new Response(subscriptionLandingPage(subscriptionUrl.toString()), {
       status: 200,
       headers: {
         "content-type": "text/html; charset=utf-8",
@@ -249,10 +256,14 @@ export default {
       }
     }
 
-    if (!url.pathname.startsWith("/sub/") || url.pathname.length <= 5) {
+    const isSubscriptionRoute =
+      (url.pathname.startsWith("/sub/") && url.pathname.length > 5)
+      || (url.pathname.startsWith("/connect/") && url.pathname.length > 9);
+
+    if (!isSubscriptionRoute) {
       return jsonResponse({
         error: "Not found",
-        usage: "/sub/<subscription-token>",
+        usage: "/connect/<subscription-token> or /sub/<subscription-token>",
       }, 404);
     }
 
