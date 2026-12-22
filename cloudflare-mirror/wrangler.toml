@@ -1,8 +1,9 @@
 name = "mazingvpn-mirror"
 main = "worker.js"
 compatibility_date = "2026-12-22"
+workers_dev = true
 
-# Configure UPSTREAM_BASE_URL as a Worker variable in Cloudflare:
-# Settings -> Variables and Secrets -> Add variable.
-# Value must be the base URL of the current MazingVPN server,
-# without /sub/<token>, for example https://your-app.example.com
+# Public origin URL of the existing MazingVPN PythonAnywhere application.
+# This is a normal configuration value, not a secret.
+[vars]
+UPSTREAM_BASE_URL = "https://mazingservice.eu.pythonanywhere.com"
