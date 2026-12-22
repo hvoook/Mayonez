@@ -1,0 +1,14 @@
+{
+  "name": "mazingvpn-cloudflare-mirror",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Cloudflare Worker subscription mirror for MazingVPN",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "check": "node --check worker.js"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}
