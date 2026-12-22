@@ -188,6 +188,18 @@ async function proxySubscription(request, mirrorUrl, upstreamBase) {
   );
 
   const method = request.method.toUpperCase();
+
+  // Browser navigation gets a landing page; subscription clients keep raw data.
+  if (method === "GET" && isBrowserPageRequest(request, incomingUrl)) {
+    return new Response(subscriptionLandingPage(incomingUrl.toString()), {
+      status: 200,
+      headers: {
+        "content-type": "text/html; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff",
+      },
+    });
+  }
   const init = {
     method,
     headers: copyRequestHeaders(request.headers),
