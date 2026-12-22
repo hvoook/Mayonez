@@ -34,7 +34,9 @@ function jsonResponse(data, status = 200) {
 }
 
 function getUpstreamBase(env) {
-  const value = env.UPSTREAM_BASE_URL;
+  // The upstream URL is public and has a safe default, so the mirror still works
+  // if the dashboard deployment is missing the optional Worker variable.
+  const value = env?.UPSTREAM_BASE_URL || "https://mazingservice.eu.pythonanywhere.com";
   if (!value) {
     throw new Error("Worker variable UPSTREAM_BASE_URL is not configured.");
   }
