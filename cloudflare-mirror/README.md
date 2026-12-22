@@ -1,58 +1,81 @@
 # MazingVPN Cloudflare Mirror
 
-This folder contains the Cloudflare Worker used as a subscription-link mirror.
-It is separate from the main Flask/PythonAnywhere application.
+Cloudflare Worker source for the MazingVPN subscription mirror.
 
-## What it does
+The existing PythonAnywhere application remains the source of truth for accounts,
+subscription tokens, and server configurations. This Worker does not create,
+store, or modify customer records. It forwards subscription requests to the
+main application and returns its response to the VPN client.
 
-- Accepts subscription requests at `/sub/<token>`.
-- Forwards the same path and query string to the configured upstream server.
-- Preserves the upstream response body, status and subscription headers.
-- Supports conditional requests and HEAD requests.
-- Exposes `/__upstream_check` to check whether the upstream server responds.
-- Does not store subscription tokens or customer data.
+## Upstream
 
-## Required configuration
+The configured upstream is:
 
-Set the Worker variable `UPSTREAM_BASE_URL` in Cloudflare:
-
-1. Open the `mazingvpn-mirror` Worker.
-2. Open **Settings -> Variables and Secrets**.
-3. Add a text variable named `UPSTREAM_BASE_URL`.
-4. Set its value to the base address of the existing MazingVPN server, for example `https://your-app.example.com`.
-5. Do not add `/sub` or a subscription token to the value.
-6. Save and deploy the Worker.
-
-The real upstream hostname must be the one used by the currently working MazingVPN installation. Do not leave the example hostname in place.
-
-## Deploy
-
-From this directory, with Wrangler authenticated:
-
-```sh
-npx wrangler deploy
+```
+https://mazingservice.eu.pythonanywhere.com
 ```
 
-Or paste the contents of `worker.js` into the Cloudflare Worker editor and deploy it there.
+The Worker forwards requests using the same path and query string. For example:
+
+```
+GET https://YOUR-WORKER-HOST/sub/EXISTING_TOKEN
+  -> GET https://mazingservice.eu.pythonanywhere.com/sub/EXISTING_TOKEN
+```
+
+**Important:** the main application must serve subscription links at
+`/sub/<token>`. The public homepage could not be checked from this setup, so
+verify this path against one existing subscription URL before switching clients
+to the mirror. If your current subscription URL uses another path, change the
+Worker route/mapping to that exact path first.
+
+## Files
+
+- `worker.js` - subscription proxy and upstream health check.
+- `wrangler.toml` - Worker name, entry point, compatibility date, and upstream URL.
+- `package.json` - local development and deployment commands.
+- `.gitignore` - excludes local Wrangler state and secrets.
+
+## Deploy to Cloudflare
+
+1. Install Node.js (LTS).
+2. In this folder run `npm install`.
+3. Sign in: `npx wrangler login`.
+4. Deploy: `npm run deploy`.
+
+The upstream URL is already set in `wrangler.toml`. It can also be overridden
+in the Cloudflare dashboard under **Worker -> Settings -> Variables and Secrets**.
+Do not put subscription tokens, customer databases, API keys, or private keys
+in this repository.
 
 ## Test
 
-Open:
+Start a local Worker:
+
+```sh
+npm run dev
+```
+
+Check the deployed Worker:
 
 ```
 https://YOUR-WORKER-HOST/__upstream_check
 ```
 
-A successful check returns JSON with `ok: true` and the upstream HTTP status.
-
-Then test a real subscription URL:
+A successful health check returns JSON with `ok: true`. Then test a real,
+existing subscription token privately:
 
 ```
-https://YOUR-WORKER-HOST/sub/REAL_SUBSCRIPTION_TOKEN
+https://YOUR-WORKER-HOST/sub/EXISTING_TOKEN
 ```
 
-Use an existing test subscription token. Do not publish real customer tokens in GitHub, screenshots, or support messages.
+Compare its response with the same path on the PythonAnywhere origin. Confirm
+that the client receives the same subscription body and relevant headers before
+changing any customer subscription URLs.
 
-## Important
+## Behavior
 
-GitHub stores the Worker source. It does not deploy the Worker automatically unless a deployment workflow is configured. The Worker also needs the correct `UPSTREAM_BASE_URL` value in Cloudflare before subscription requests can work.
+- Proxies GET and HEAD requests under `/sub/<token>`.
+- Preserves query strings, response body, status, and non-hop-by-hop headers.
+- Rewrites same-origin upstream redirects to the mirror hostname.
+- Exposes `/__upstream_check` for a basic origin health check.
+- Does not cache subscription responses or persist customer data.
