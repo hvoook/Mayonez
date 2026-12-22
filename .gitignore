@@ -1,0 +1,24 @@
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+.secret_key
+api_secret.txt
+vapid.json
+*.pem
+*.key
+
+# Runtime databases and customer data
+*.json
+*.json.lock
+*.backup
+*.log
+receipts/
+uploads/
+instance/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
